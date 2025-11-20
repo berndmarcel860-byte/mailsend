@@ -1,0 +1,40 @@
+# Spam words to filter out from email content
+# One word/phrase per line
+# Lines starting with # are comments
+
+# Common spam trigger words
+free
+click here
+buy now
+limited time
+act now
+urgent
+guaranteed
+risk free
+no obligation
+winner
+congratulations
+cash bonus
+earn money
+make money fast
+work from home
+free money
+get paid
+million dollars
+100% free
+click below
+subscribe
+unsubscribe here
+viagra
+casino
+lottery
+prize
+claim your
+special promotion
+incredible deal
+once in lifetime
+discount
+save big
+lowest price
+bargain
+cheap
