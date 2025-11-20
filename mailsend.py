@@ -9,9 +9,11 @@ import re
 import dns.resolver
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from typing import List, Tuple
+from email.mime.base import MIMEBase
+from typing import List, Tuple, Optional
 import sys
 import time
+import os
 
 # SMTP Configuration
 SMTP_SERVER = "mail.smtp2go.com"
@@ -59,15 +61,93 @@ class EmailValidator:
         return True, "Valid"
 
 
+class SpamFilter:
+    """Filters out spam words from email content."""
+    
+    def __init__(self, spam_words_file: str = "spam_words.txt"):
+        """Initialize spam filter with words from file."""
+        self.spam_words = self._load_spam_words(spam_words_file)
+    
+    def _load_spam_words(self, filename: str) -> List[str]:
+        """Load spam words from file."""
+        spam_words = []
+        try:
+            # Try to load from current directory or script directory
+            script_dir = os.path.dirname(os.path.abspath(__file__))
+            paths = [filename, os.path.join(script_dir, filename)]
+            
+            for path in paths:
+                if os.path.exists(path):
+                    with open(path, 'r') as f:
+                        for line in f:
+                            line = line.strip()
+                            if line and not line.startswith('#'):
+                                spam_words.append(line.lower())
+                    break
+        except Exception as e:
+            print(f"Warning: Could not load spam words file: {e}")
+        
+        return spam_words
+    
+    def check_spam(self, text: str) -> Tuple[bool, List[str]]:
+        """
+        Check if text contains spam words.
+        Returns (has_spam, list_of_found_spam_words)
+        """
+        if not text:
+            return False, []
+        
+        text_lower = text.lower()
+        found_spam = []
+        
+        for spam_word in self.spam_words:
+            if spam_word in text_lower:
+                found_spam.append(spam_word)
+        
+        return len(found_spam) > 0, found_spam
+    
+    def filter_spam(self, text: str, replacement: str = "[FILTERED]") -> str:
+        """Replace spam words in text with replacement string."""
+        if not text:
+            return text
+        
+        filtered_text = text
+        for spam_word in self.spam_words:
+            # Case-insensitive replacement
+            pattern = re.compile(re.escape(spam_word), re.IGNORECASE)
+            filtered_text = pattern.sub(replacement, filtered_text)
+        
+        return filtered_text
+
+
 class MailSender:
     """Handles sending emails via SMTP with validation."""
     
-    def __init__(self, smtp_server: str, smtp_port: int, username: str, password: str):
+    def __init__(self, smtp_server: str, smtp_port: int, username: str, password: str,
+                 html_template: str = "email_template.html", 
+                 enable_spam_filter: bool = True):
         self.smtp_server = smtp_server
         self.smtp_port = smtp_port
         self.username = username
         self.password = password
         self.validator = EmailValidator()
+        self.spam_filter = SpamFilter() if enable_spam_filter else None
+        self.html_template = self._load_template(html_template)
+    
+    def _load_template(self, template_file: str) -> Optional[str]:
+        """Load HTML email template from file."""
+        try:
+            script_dir = os.path.dirname(os.path.abspath(__file__))
+            paths = [template_file, os.path.join(script_dir, template_file)]
+            
+            for path in paths:
+                if os.path.exists(path):
+                    with open(path, 'r') as f:
+                        return f.read()
+        except Exception as e:
+            print(f"Warning: Could not load HTML template: {e}")
+        
+        return None
     
     def read_emails_from_file(self, filename: str) -> List[str]:
         """Read email addresses from a text file (one per line)."""
@@ -107,19 +187,45 @@ class MailSender:
         return valid_emails, invalid_emails
     
     def send_email(self, to_email: str, subject: str, body: str, 
-                   from_email: str = None) -> bool:
-        """Send an email to a single recipient."""
+                   from_email: str = None, use_html: bool = True,
+                   footer_text: str = "If you wish to unsubscribe, please contact us.") -> bool:
+        """Send an email to a single recipient with optional HTML template and spam filtering."""
         if from_email is None:
             from_email = self.username
         
         try:
+            # Check for spam in subject and body
+            if self.spam_filter:
+                has_spam_subject, spam_words_subject = self.spam_filter.check_spam(subject)
+                has_spam_body, spam_words_body = self.spam_filter.check_spam(body)
+                
+                if has_spam_subject or has_spam_body:
+                    all_spam_words = list(set(spam_words_subject + spam_words_body))
+                    print(f"  Warning: Spam words detected: {', '.join(all_spam_words)}")
+                    print(f"  Filtering spam words from content...")
+                    subject = self.spam_filter.filter_spam(subject)
+                    body = self.spam_filter.filter_spam(body)
+            
             # Create message
-            msg = MIMEMultipart()
+            msg = MIMEMultipart('alternative')
             msg['From'] = from_email
             msg['To'] = to_email
             msg['Subject'] = subject
             
+            # Always attach plain text version
             msg.attach(MIMEText(body, 'plain'))
+            
+            # Add HTML version if template is available and use_html is True
+            if use_html and self.html_template:
+                # Convert plain text body to HTML paragraphs
+                body_html = '<p>' + body.replace('\n\n', '</p><p>').replace('\n', '<br>') + '</p>'
+                
+                # Replace template placeholders
+                html_content = self.html_template.replace('{{SUBJECT}}', subject)
+                html_content = html_content.replace('{{BODY}}', body_html)
+                html_content = html_content.replace('{{FOOTER_TEXT}}', footer_text)
+                
+                msg.attach(MIMEText(html_content, 'html'))
             
             # Connect to SMTP server and send
             with smtplib.SMTP(self.smtp_server, self.smtp_port) as server:

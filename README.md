@@ -9,6 +9,8 @@ A Python script for sending emails to multiple recipients with built-in email va
 - 🚫 **Bounce Prevention**: Skips invalid emails to avoid bounce backs
 - 📊 **Detailed Reporting**: Shows validation results and sending status for each email
 - ⚙️ **SMTP Configuration**: Pre-configured for mail.smtp2go.com with TLS
+- 🎨 **HTML Email Templates**: Professional HTML email formatting with customizable templates
+- 🛡️ **Spam Word Filtering**: Automatic detection and filtering of common spam trigger words
 
 ## Requirements
 
@@ -66,6 +68,59 @@ The script performs two levels of validation:
 2. **Domain Validation**: Verifies that the domain has valid MX (Mail Exchange) records
 
 Emails that fail validation are automatically skipped and will not be sent to prevent bounces.
+
+## HTML Email Templates
+
+The script includes a professional HTML email template (`email_template.html`) that makes your emails look polished and professional.
+
+### Features:
+- Responsive design that works on all devices
+- Clean, modern styling with customizable colors
+- Automatic paragraph formatting
+- Footer section for unsubscribe/contact information
+
+### Customizing the Template:
+
+Edit `email_template.html` to change:
+- Colors (search for `#4CAF50` to change the accent color)
+- Fonts and styling
+- Layout and structure
+
+The template uses the following placeholders:
+- `{{SUBJECT}}` - Email subject line
+- `{{BODY}}` - Email body content (auto-formatted)
+- `{{FOOTER_TEXT}}` - Footer text (e.g., unsubscribe info)
+
+## Spam Word Filtering
+
+The script automatically detects and filters common spam trigger words to improve email deliverability.
+
+### How it works:
+1. Checks subject and body for spam words from `spam_words.txt`
+2. Warns you when spam words are detected
+3. Automatically replaces spam words with `[FILTERED]`
+
+### Customizing Spam Words:
+
+Edit `spam_words.txt` to add or remove words. Format:
+```txt
+# Comments start with #
+free
+click here
+buy now
+limited time
+```
+
+### Example:
+```
+Subject: "Special FREE offer"
+→ Filtered to: "Special [FILTERED] offer"
+```
+
+To disable spam filtering:
+```python
+sender = MailSender(server, port, user, pass, enable_spam_filter=False)
+```
 
 ## Configuration
 

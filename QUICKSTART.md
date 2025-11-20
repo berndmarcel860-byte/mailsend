@@ -39,6 +39,8 @@ python demo.py
 
 ✅ **Automatic Validation** - Validates syntax and DNS/MX records before sending
 ✅ **Bounce Prevention** - Skips invalid emails automatically
+✅ **HTML Templates** - Professional email formatting with HTML
+✅ **Spam Filtering** - Detects and filters spam trigger words
 ✅ **Detailed Reports** - Shows validation results and sending status
 ✅ **Comment Support** - Lines starting with # are ignored in email files
 
@@ -79,6 +81,11 @@ The SMTP settings are in `mailsend.py`:
 Run validation tests without sending:
 ```bash
 python test_validation.py
+```
+
+Test HTML templates and spam filtering:
+```bash
+python test_html_spam.py
 ```
 
 ## Need Help?
