@@ -1,0 +1,12 @@
+# Example email list file
+# One email per line, lines starting with # are ignored
+
+# Valid example emails (for testing - replace with real emails)
+test@example.com
+user@gmail.com
+admin@yahoo.com
+
+# Invalid examples (these will be filtered out)
+invalid-email
+@nodomain.com
+test@
